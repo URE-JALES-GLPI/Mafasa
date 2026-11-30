@@ -143,8 +143,8 @@ echo "<style>
 .mf-sheet .mf-field > label.mf-required::after { color: #c0392b; content: ' *'; }
 .mf-sheet .mf-field > input, .mf-sheet .mf-field > select { border: 1px solid var(--mf-border); border-radius: 8px; box-sizing: border-box; height: 42px; min-height: 42px; width: 100%; }
 /* O GLPI pinta de vermelho todo obrigatório vazio; aqui só depois de tentar baixar. */
-.mf-sheet .mf-field > input:required:not(:valid), .mf-sheet .mf-field > select:required:not(:valid) { border: 1px solid var(--mf-border); }
-.mf-sheet.is-checked .mf-field > input:required:not(:valid) { border-color: #e5484d; }
+.mf-sheet .mf-field > input:required:not(:valid), .mf-sheet .mf-field > select:required:not(:valid) { border: 1px solid var(--mf-border) !important; }
+.mf-sheet.is-checked .mf-field > input:required:not(:valid) { border-color: #e5484d !important; }
 .mf-sheet .mf-field > input:focus, .mf-sheet .mf-field > select:focus { border-color: var(--mf-blue); box-shadow: 0 0 0 3px var(--mf-blue-soft); }
 .mf-sheet .select2-container .select2-selection--single { align-items: center; border: 1px solid var(--mf-border); border-radius: 8px; display: flex; min-height: 42px; }
 .mf-sheet .select2-container .select2-selection__rendered { width: 100%; }
