@@ -60,13 +60,25 @@ if (isset($_POST['gerar']) && $error === null) {
             throw new RuntimeException('O número do chamado deve ter no máximo 30 caracteres.');
         }
         $visitStatus = mf_pl_post('status_visita');
+        foreach (['abertura' => 'a data de abertura do chamado', 'chamado' => 'o número do chamado',
+            'visita' => 'a data da visita', 'status_visita' => 'o status da visita'] as $field => $label) {
+            if (mf_pl_post($field) === '') {
+                throw new RuntimeException('Informe ' . $label . '.');
+            }
+        }
+        if ($technicians === []) {
+            throw new RuntimeException('Informe ao menos um técnico responsável.');
+        }
+        if (!in_array($visitStatus, $visitStatuses, true)) {
+            throw new RuntimeException('Status da visita inválido.');
+        }
         $common = [
             'cie'           => $cie,
             'ure'           => mb_strtoupper(mf_pl_post('ure', 'JALES')),
             'abertura'      => InventorySheet::excelDate(mf_pl_post('abertura')),
             'chamado'       => $ticket,
             'visita'        => InventorySheet::excelDate(mf_pl_post('visita')),
-            'status_visita' => in_array($visitStatus, $visitStatuses, true) ? $visitStatus : '',
+            'status_visita' => $visitStatus,
         ];
         $sheets = InventorySheet::collect($entityId);
         if (array_sum(array_map('count', $sheets)) === 0) {
@@ -126,6 +138,7 @@ foreach ($entities as $id => $entity) {
 }
 
 echo "<style>
+.mf-field label.mf-required::after { color: #c0392b; content: ' *'; }
 .mf-tags { align-items: center; background: var(--tblr-bg-forms, #fff); border: 1px solid #d9e1ec; border-radius: 6px; cursor: text; display: flex; flex-wrap: wrap; gap: 6px; min-height: 38px; padding: 5px 8px; }
 .mf-tags:focus-within { border-color: #0079bf; box-shadow: 0 0 0 2px rgba(0, 121, 191, .15); }
 .mf-tags .mf-tag { align-items: center; background: #e4f0f6; border-radius: 6px; color: #0c4a6e; display: inline-flex; font-size: 13px; gap: 4px; line-height: 1.4; padding: 2px 4px 2px 9px; }
@@ -140,23 +153,23 @@ echo "<div class='mf-field mf-field-wide'><label>" . mf_pl_esc(__('Entidade do G
 Dropdown::showFromArray('entity', [-1 => '-----'] + $choices, ['value' => isset($entities[$entityId]) ? $entityId : -1, 'width' => '100%']);
 echo "<small id='mf-pl-cie' class='mf-page-info' aria-live='polite'></small></div>";
 $input = static function (string $name, string $label, string $type, string $value, string $extra = ''): void {
-    echo "<div class='mf-field'><label for='mf-pl-" . $name . "'>" . mf_pl_esc($label) . "</label>"
+    echo "<div class='mf-field'><label" . (str_contains($extra, 'required') ? " class='mf-required'" : '') . " for='mf-pl-" . $name . "'>" . mf_pl_esc($label) . "</label>"
         . "<input id='mf-pl-" . $name . "' name='" . $name . "' type='" . $type . "' value='" . mf_pl_esc($value) . "' " . $extra . "></div>";
 };
 $input('ure', __('URE / Diretoria', 'mafasa'), 'text', mf_pl_post('ure', 'JALES'), "maxlength='60'");
 echo "</div></fieldset>";
 
-echo "<fieldset class='mf-filter-group'><legend>" . mf_pl_esc(__('Dados da visita (vão em todas as linhas)', 'mafasa')) . "</legend><div class='mf-grid'>";
-$input('abertura', __('Data de abertura do chamado', 'mafasa'), 'date', mf_pl_post('abertura'));
-$input('chamado', __('Número do chamado', 'mafasa'), 'text', mf_pl_post('chamado'), "maxlength='30'");
-$input('visita', __('Data da visita', 'mafasa'), 'date', mf_pl_post('visita'));
-echo "<div class='mf-field'><label for='mf-pl-status'>" . mf_pl_esc(__('Status da visita', 'mafasa')) . "</label><select id='mf-pl-status' name='status_visita'>";
-foreach (array_merge($visitStatuses, ['']) as $option) {
+echo "<fieldset class='mf-filter-group'><legend>" . mf_pl_esc(__('Dados da visita (obrigatórios; vão em todas as linhas)', 'mafasa')) . "</legend><div class='mf-grid'>";
+$input('abertura', __('Data de abertura do chamado', 'mafasa'), 'date', mf_pl_post('abertura'), 'required');
+$input('chamado', __('Número do chamado', 'mafasa'), 'text', mf_pl_post('chamado'), "maxlength='30' required pattern='.*\\S.*' title='Informe o número do chamado'");
+$input('visita', __('Data da visita', 'mafasa'), 'date', mf_pl_post('visita'), 'required');
+echo "<div class='mf-field'><label class='mf-required' for='mf-pl-status'>" . mf_pl_esc(__('Status da visita', 'mafasa')) . "</label><select id='mf-pl-status' name='status_visita' required>";
+foreach ($visitStatuses as $option) {
     echo "<option value='" . mf_pl_esc($option) . "'" . (mf_pl_post('status_visita', 'Concluída') === $option ? ' selected' : '') . ">"
-        . mf_pl_esc($option !== '' ? $option : __('Em branco', 'mafasa')) . "</option>";
+        . mf_pl_esc($option) . "</option>";
 }
 echo "</select></div>";
-echo "<div class='mf-field mf-field-wide'><label for='mf-pl-entry'>"
+echo "<div class='mf-field mf-field-wide'><label class='mf-required' for='mf-pl-entry'>"
     . mf_pl_esc(__('Técnicos responsáveis (digite o e-mail e dê Enter; com mais de um, são alternados linha a linha)', 'mafasa')) . "</label>"
     . "<input id='mf-pl-tecnicos' name='tecnicos' type='hidden' value='" . mf_pl_esc(mf_pl_post('tecnicos')) . "'>"
     . "<div class='mf-tags' id='mf-pl-tags'><input id='mf-pl-entry' type='text' inputmode='email' autocomplete='off' spellcheck='false' placeholder='nome@apoiofde.sp.gov.br'></div>"
@@ -233,7 +246,12 @@ echo "<script>(function () {
     entry.addEventListener('blur', commit);
     box.addEventListener('click', function (event) { if (event.target === box) { entry.focus(); } });
     form.addEventListener('submit', function (event) {
-        if (!commit()) { event.preventDefault(); entry.focus(); }
+        if (!commit()) { event.preventDefault(); entry.focus(); return; }
+        if (!list.length) {
+            event.preventDefault();
+            warn.textContent = 'Informe ao menos um técnico responsável.';
+            entry.focus();
+        }
     });
     // Os técnicos ficam lembrados só neste navegador.
     var saved = tech.value;
