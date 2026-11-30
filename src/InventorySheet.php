@@ -68,6 +68,13 @@ class InventorySheet
         return self::STATUS[self::plain($state)] ?? 'Disponível';
     }
 
+    /** Técnicos responsáveis, intercalados linha a linha em cada aba. */
+    public const TECHNICIANS = [
+        'aryan.ferrari@apoiofde.sp.gov.br',
+        'marco.masson@apoiofde.sp.gov.br',
+        'gabriel.nsiqueira@apoiofde.sp.gov.br',
+    ];
+
     /** Código CIE => escola. */
     private const CIES = [
         '28435' => 'Coripheu de Azevedo Marques',
