@@ -214,7 +214,8 @@ class InventorySheet
             'modelo'      => trim((string) ($asset['model'] ?? '')),
             'hostname'    => trim((string) ($asset['hostname'] ?? '')),
             'serie'       => trim((string) ($asset['serial'] ?? '')) ?: (trim((string) ($asset['imei'] ?? '')) ?: 'S/N'),
-            'controle'    => trim((string) ($asset['otherserial'] ?? '')),
+            // ID de controle interno da UE sai sempre em branco.
+            'controle'    => '',
             'status'      => self::status((string) ($asset['state'] ?? '')),
             'avaliacao'   => self::pick($asset['rating'] ?? '', self::RATINGS) ?: 'Sem avaliação',
             'descricao'   => mb_substr(trim((string) ($asset['note'] ?? '')), 0, 500),
