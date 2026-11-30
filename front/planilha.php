@@ -129,35 +129,73 @@ foreach ($entities as $id => $entity) {
 }
 
 echo "<style>
-.mf-field label.mf-required::after { color: #c0392b; content: ' *'; }
+.mf-sheet { background: #fff; border: 1px solid var(--mf-border); border-radius: 12px; box-shadow: 0 2px 12px rgba(26, 55, 90, .05); max-width: 1120px; }
+.mf-sheet-section { padding: 22px 24px; }
+.mf-sheet-section + .mf-sheet-section { border-top: 1px solid var(--mf-border); }
+.mf-sheet-title { align-items: center; display: flex; gap: 12px; margin-bottom: 18px; }
+.mf-sheet-title > .ti { align-items: center; background: var(--mf-blue-soft); border-radius: 10px; color: var(--mf-blue); display: flex; flex: none; font-size: 20px; height: 40px; justify-content: center; width: 40px; }
+.mf-sheet-title h3 { color: #17253b; font-size: 1rem; font-weight: 700; margin: 0; }
+.mf-sheet-title p { color: var(--mf-gray); font-size: .82rem; margin: 2px 0 0; }
+.mf-sheet-grid { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mf-sheet-grid .is-wide { grid-column: span 3; }
+.mf-sheet .mf-field { gap: 6px; min-width: 0; }
+.mf-sheet .mf-field > label { font-weight: 600; margin: 0; }
+.mf-sheet .mf-field > label.mf-required::after { color: #c0392b; content: ' *'; }
+.mf-sheet .mf-field > input, .mf-sheet .mf-field > select { border: 1px solid var(--mf-border); border-radius: 8px; box-sizing: border-box; height: 42px; min-height: 42px; width: 100%; }
+/* O GLPI pinta de vermelho todo obrigatório vazio; aqui só depois de tentar baixar. */
+.mf-sheet .mf-field > input:required:not(:valid), .mf-sheet .mf-field > select:required:not(:valid) { border: 1px solid var(--mf-border); }
+.mf-sheet.is-checked .mf-field > input:required:not(:valid) { border-color: #e5484d; }
+.mf-sheet .mf-field > input:focus, .mf-sheet .mf-field > select:focus { border-color: var(--mf-blue); box-shadow: 0 0 0 3px var(--mf-blue-soft); }
+.mf-sheet .select2-container .select2-selection--single { align-items: center; border: 1px solid var(--mf-border); border-radius: 8px; display: flex; min-height: 42px; }
+.mf-sheet .select2-container .select2-selection__rendered { width: 100%; }
+.mf-sheet-cie { align-items: center; border-radius: 999px; display: inline-flex; font-size: .8rem; font-weight: 600; gap: 6px; padding: 3px 11px; width: fit-content; }
+.mf-sheet-cie:empty { display: none; }
+.mf-sheet-cie.is-ok { background: #e3f6ec; color: #14683f; }
+.mf-sheet-cie.is-missing { background: #fff6e0; color: #8a5a00; }
+.mf-sheet-cie.is-error { background: #fdeaea; color: #b3261e; }
+.mf-sheet-foot { align-items: center; background: #f8fafd; border-radius: 0 0 12px 12px; border-top: 1px solid var(--mf-border); display: flex; flex-wrap: wrap; gap: 14px 24px; justify-content: space-between; padding: 16px 24px; }
+.mf-sheet-foot p { color: var(--mf-gray); flex: 1 1 340px; font-size: .82rem; line-height: 1.5; margin: 0; }
+.mf-sheet-foot .mf-btn { align-items: center; display: inline-flex; font-weight: 600; gap: 8px; min-height: 42px; padding: 0 20px; }
+.mf-sheet-foot .mf-btn .ti { font-size: 18px; }
+@media (max-width: 900px) { .mf-sheet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mf-sheet-grid .is-wide { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .mf-sheet-grid { grid-template-columns: minmax(0, 1fr); } .mf-sheet-section, .mf-sheet-foot { padding: 18px 16px; } .mf-sheet-foot .mf-btn { justify-content: center; width: 100%; } }
 </style>";
-echo "<form method='post' action='planilha.php' id='mf-planilha'>";
-echo "<fieldset class='mf-filter-group'><legend>" . mf_pl_esc(__('Entidade', 'mafasa')) . "</legend><div class='mf-grid'>";
-echo "<div class='mf-field mf-field-wide'><label>" . mf_pl_esc(__('Entidade do GLPI', 'mafasa')) . "</label>";
-Dropdown::showFromArray('entity', [-1 => '-----'] + $choices, ['value' => isset($entities[$entityId]) ? $entityId : -1, 'width' => '100%']);
-echo "<small id='mf-pl-cie' class='mf-page-info' aria-live='polite'></small></div>";
 $input = static function (string $name, string $label, string $type, string $value, string $extra = ''): void {
     echo "<div class='mf-field'><label" . (str_contains($extra, 'required') ? " class='mf-required'" : '') . " for='mf-pl-" . $name . "'>" . mf_pl_esc($label) . "</label>"
         . "<input id='mf-pl-" . $name . "' name='" . $name . "' type='" . $type . "' value='" . mf_pl_esc($value) . "' " . $extra . "></div>";
 };
-$input('ure', __('URE / Diretoria', 'mafasa'), 'text', mf_pl_post('ure', 'JALES'), "maxlength='60'");
-echo "</div></fieldset>";
+$title = static function (string $icon, string $heading, string $text): void {
+    echo "<div class='mf-sheet-title'><i class='ti " . $icon . "' aria-hidden='true'></i><div><h3>" . mf_pl_esc($heading)
+        . "</h3><p>" . mf_pl_esc($text) . "</p></div></div>";
+};
 
-echo "<fieldset class='mf-filter-group'><legend>" . mf_pl_esc(__('Dados da visita (obrigatórios; vão em todas as linhas)', 'mafasa')) . "</legend><div class='mf-grid'>";
-$input('abertura', __('Data de abertura do chamado', 'mafasa'), 'date', mf_pl_post('abertura'), 'required');
-$input('chamado', __('Número do chamado', 'mafasa'), 'text', mf_pl_post('chamado'), "maxlength='30' required pattern='.*\\S.*' title='Informe o número do chamado'");
+echo "<form method='post' action='planilha.php' id='mf-planilha' class='mf-sheet'>";
+echo "<div class='mf-sheet-section'>";
+$title('ti-school', __('Escola', 'mafasa'), __('Só entram os equipamentos da própria entidade.', 'mafasa'));
+echo "<div class='mf-sheet-grid'>";
+echo "<div class='mf-field is-wide'><label class='mf-required'>" . mf_pl_esc(__('Entidade do GLPI', 'mafasa')) . "</label>";
+Dropdown::showFromArray('entity', [-1 => '-----'] + $choices, ['value' => isset($entities[$entityId]) ? $entityId : -1, 'width' => '100%']);
+echo "<span id='mf-pl-cie' class='mf-sheet-cie' aria-live='polite'></span></div>";
+$input('ure', __('URE / Diretoria', 'mafasa'), 'text', mf_pl_post('ure', 'JALES'), "maxlength='60'");
+echo "</div></div>";
+
+echo "<div class='mf-sheet-section'>";
+$title('ti-calendar-check', __('Dados da visita', 'mafasa'), __('Vão em todas as linhas da planilha.', 'mafasa'));
+echo "<div class='mf-sheet-grid'>";
+$input('abertura', __('Abertura do chamado', 'mafasa'), 'date', mf_pl_post('abertura'), 'required');
+$input('chamado', __('Número do chamado', 'mafasa'), 'text', mf_pl_post('chamado'), "maxlength='30' required pattern='.*\\S.*' title='Informe o número do chamado' autocomplete='off'");
 $input('visita', __('Data da visita', 'mafasa'), 'date', mf_pl_post('visita'), 'required');
-echo "<div class='mf-field'><label class='mf-required' for='mf-pl-status'>" . mf_pl_esc(__('Status da visita', 'mafasa')) . "</label><select id='mf-pl-status' name='status_visita' required>";
+echo "<div class='mf-field'><label class='mf-required' for='mf-pl-status'>" . mf_pl_esc(__('Status da visita', 'mafasa')) . "</label><select id='mf-pl-status' class='form-select' name='status_visita' required>";
 foreach ($visitStatuses as $option) {
     echo "<option value='" . mf_pl_esc($option) . "'" . (mf_pl_post('status_visita', 'Concluída') === $option ? ' selected' : '') . ">"
         . mf_pl_esc($option) . "</option>";
 }
 echo "</select></div>";
-echo "</div></fieldset>";
+echo "</div></div>";
 
-echo "<div class='mf-actions'><button type='submit' name='gerar' value='1' class='mf-btn mf-btn-primary'>"
+echo "<div class='mf-sheet-foot'><p>" . mf_pl_esc(__('O arquivo traz as abas Equipamentos de Hardware, TVs e Educatrons, Equipamentos de Rede e Plataforma de Recarga.', 'mafasa')) . "</p>"
+    . "<button type='submit' name='gerar' value='1' class='mf-btn mf-btn-primary'><i class='ti ti-download' aria-hidden='true'></i> "
     . mf_pl_esc(__('Baixar planilha', 'mafasa')) . "</button></div>";
-echo "<p class='mf-page-info'>" . mf_pl_esc(__('Abas: Equipamentos de Hardware, TVs e Educatrons, Equipamentos de Rede e Plataforma de Recarga. Só entram os equipamentos da própria entidade.', 'mafasa')) . "</p>";
 Html::closeForm();
 
 echo "<script>(function () {
@@ -165,13 +203,25 @@ echo "<script>(function () {
     var form = document.getElementById('mf-planilha');
     var cie = document.getElementById('mf-pl-cie');
     var select = form.querySelector('[name=entity]');
+    function show(kind, text) {
+        cie.className = 'mf-sheet-cie is-' + kind;
+        cie.textContent = text;
+    }
     function fill() {
-        cie.textContent = Number(select.value) < 0 ? '' : (cies[select.value]
-            ? 'CIE ' + cies[select.value]
-            : 'Esta entidade não tem CIE cadastrado: a coluna CIE sairá vazia.');
+        if (Number(select.value) < 0) { show('ok', ''); return; }
+        if (cies[select.value]) { show('ok', 'CIE ' + cies[select.value]); return; }
+        show('missing', 'Sem CIE cadastrado: a coluna CIE sairá vazia');
     }
     if (window.jQuery) { window.jQuery(select).on('change', fill); } else { select.addEventListener('change', fill); }
     fill();
+    form.querySelector('[name=gerar]').addEventListener('click', function (event) {
+        form.classList.add('is-checked');
+        if (Number(select.value) < 0) {
+            event.preventDefault();
+            show('error', 'Selecione a entidade');
+            cie.scrollIntoView({ block: 'center' });
+        }
+    });
 })();</script>";
 echo "</div>";
 Html::footer();
