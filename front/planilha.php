@@ -48,10 +48,7 @@ if (isset($_POST['gerar']) && $error === null) {
         if (!isset($entities[$entityId])) {
             throw new RuntimeException('Selecione a entidade.');
         }
-        $cie = mf_pl_post('cie');
-        if ($cie !== '' && !preg_match('/^\d{1,10}$/', $cie)) {
-            throw new RuntimeException('O CIE deve ter somente números.');
-        }
+        $cie = InventorySheet::cieFor((string) $entities[$entityId]['name']);
         $technicians = array_values(array_filter(array_map('trim', preg_split('/[\s,;]+/', mf_pl_post('tecnicos')) ?: [])));
         foreach ($technicians as $email) {
             if (!preg_match('/^[^@\s]+@(apoiofde|educacao)\.sp\.gov\.br$/i', $email)) {
@@ -132,12 +129,11 @@ echo "<form method='post' action='planilha.php' id='mf-planilha'>";
 echo "<fieldset class='mf-filter-group'><legend>" . mf_pl_esc(__('Entidade', 'mafasa')) . "</legend><div class='mf-grid'>";
 echo "<div class='mf-field mf-field-wide'><label>" . mf_pl_esc(__('Entidade do GLPI', 'mafasa')) . "</label>";
 Dropdown::showFromArray('entity', [-1 => '-----'] + $choices, ['value' => isset($entities[$entityId]) ? $entityId : -1, 'width' => '100%']);
-echo "</div>";
+echo "<small id='mf-pl-cie' class='mf-page-info' aria-live='polite'></small></div>";
 $input = static function (string $name, string $label, string $type, string $value, string $extra = ''): void {
     echo "<div class='mf-field'><label for='mf-pl-" . $name . "'>" . mf_pl_esc($label) . "</label>"
         . "<input id='mf-pl-" . $name . "' name='" . $name . "' type='" . $type . "' value='" . mf_pl_esc($value) . "' " . $extra . "></div>";
 };
-$input('cie', __('CIE', 'mafasa'), 'text', mf_pl_post('cie'), "inputmode='numeric' maxlength='10'");
 $input('ure', __('URE / Diretoria', 'mafasa'), 'text', mf_pl_post('ure', 'JALES'), "maxlength='60'");
 echo "</div></fieldset>";
 
@@ -167,9 +163,13 @@ echo "<script>(function () {
     var cie = document.getElementById('mf-pl-cie');
     var tech = document.getElementById('mf-pl-tecnicos');
     var select = form.querySelector('[name=entity]');
-    function fill() { cie.value = cies[select.value] || ''; }
+    function fill() {
+        cie.textContent = Number(select.value) < 0 ? '' : (cies[select.value]
+            ? 'CIE ' + cies[select.value]
+            : 'Esta entidade não tem CIE cadastrado: a coluna CIE sairá vazia.');
+    }
     if (window.jQuery) { window.jQuery(select).on('change', fill); } else { select.addEventListener('change', fill); }
-    if (!cie.value) { fill(); }
+    fill();
     // Os técnicos ficam lembrados só neste navegador.
     try { if (!tech.value) { tech.value = localStorage.getItem('mafasa_planilha_tecnicos') || ''; } } catch (e) {}
     form.addEventListener('submit', function () {

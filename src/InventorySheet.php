@@ -68,15 +68,66 @@ class InventorySheet
         return self::STATUS[self::plain($state)] ?? 'Disponível';
     }
 
-    /** Código CIE da escola, pelo mapa do Cadastro de Inventário ('' se não houver). */
+    /** Código CIE => escola. */
+    private const CIES = [
+        '28435' => 'Coripheu de Azevedo Marques',
+        '27259' => 'José dos Santos',
+        '30636' => 'Profª Maria Pereira de B. Benetoli',
+        '30624' => 'João Rodrigues Fernandes',
+        '27170' => 'Osvaldo Ramos',
+        '27108' => 'Baptista Dolci',
+        '30752' => 'Profª Vanir Ferrero Moraes',
+        '27224' => 'Dom Artur Horsthuis',
+        '985715' => 'Cel de Jales – EE “Dom Artur Horsthuis”',
+        '27145' => 'Dr. Euphly Jalles',
+        '27261' => 'Prof. Carlos de Arnaldo Silva',
+        '49700' => 'Profª Sueli da Silveira Marin Batista',
+        '27285' => 'Juvenal Giraldelli',
+        '906104' => 'Profª Onélia Faggioni Moreira',
+        '28332' => 'Antonio Marin Cruz',
+        '27054' => 'Adelino Bertani',
+        '28320' => 'Profª Maria Pilar Ortega Garcia',
+        '28344' => 'Orestes Ferreira de Toledo',
+        '27194' => 'Prefeito José Ribeiro',
+        '27182' => 'Profª Zélia de Lourdes Zaccarelli Lopes',
+        '28381' => 'Rubens de Oliveira Camargo',
+        '27112' => 'Carlos Celso Lenarduzzi',
+        '28393' => 'Prefeito Antonio Bezerra de Araújo',
+        '28400' => 'Professor Itael de Mattos',
+        '985806' => 'CEL de Santa Fé do Sul',
+        '28289' => 'Profª Maria das Dores Ferreira Rocha',
+        '27133' => 'Francisco Molina Molina',
+        '28290' => 'Domingos Donato Rivelli',
+        '27066' => 'Oscar Antônio da Costa',
+        '30582' => 'Coronel Ernesto Schmidt',
+        '28319' => 'Prof. José Joaquim dos Santos',
+        '27248' => 'Professor Akio Satoru',
+        '909993' => 'Profª Elide Apparecida Carlos',
+        '27212' => 'José Teixeira do Amaral',
+        '27169' => 'José Nogueira de Souza',
+    ];
+
+    /** Nome da escola para comparar: sem acento, aspas, "EE" no início e preposições; título abreviado. */
+    private static function schoolKey(string $name): string
+    {
+        $words = preg_split('/[^a-z0-9]+/', str_replace('ª', '', self::plain($name)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        if (($words[0] ?? '') === 'ee') {
+            array_shift($words);
+        }
+        $short = ['professor' => 'prof', 'professora' => 'prof', 'profa' => 'prof', 'doutor' => 'dr', 'pref' => 'prefeito'];
+        $words = array_map(static fn (string $word): string => $short[$word] ?? $word, $words);
+        return implode(' ', array_diff($words, ['de', 'da', 'do', 'das', 'dos', 'e']));
+    }
+
+    /** Código CIE da escola ('' se a entidade não está na lista). Só vale nome igual, nunca parecido. */
     public static function cieFor(string $entityName): string
     {
-        $class = '\\GlpiPlugin\\Cadastroativos\\XlsxService';
-        try {
-            return class_exists($class) ? (string) ($class::getExpectedCieForEntity($entityName) ?? '') : '';
-        } catch (Throwable $e) {
-            return '';
+        foreach (self::CIES as $cie => $school) {
+            if (self::schoolKey($school) === self::schoolKey($entityName)) {
+                return (string) $cie;
+            }
         }
+        return '';
     }
 
     /** "27054 - ADELINO BERTANI - INVENTÁRIO.xlsx" */
