@@ -239,7 +239,7 @@ class InventorySheet
                 } else {
                     // A lista só tem "TV LG 43" e OUTRO: o modelo de verdade vai na descrição, como no exemplo.
                     $row['modelo'] = 'OUTRO';
-                    $row['descricao'] = mb_substr(implode(' - ', array_filter([$full, $row['descricao']], 'strlen')), 0, 500);
+                    $row['descricao'] = mb_substr(implode(' - ', array_filter([self::key($full) === 'outro' ? '' : $full, $row['descricao']], 'strlen')), 0, 500);
                 }
                 return [2, $row];
 
