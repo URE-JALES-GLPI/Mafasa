@@ -145,6 +145,8 @@ if (\GlpiPlugin\Mafasa\TrallaReport::isReady()) {
 }
 echo "<a class='mf-btn' href='" . mf_tix_esc($webdir . '/front/diversos.php') . "'>"
     . mf_tix_esc(__('Diversos', 'mafasa')) . "</a>";
+echo "<a class='mf-btn' href='" . mf_tix_esc($webdir . '/front/planilha.php') . "'>"
+    . mf_tix_esc(__('Planilha', 'mafasa')) . "</a>";
 echo "</div>";
 
 // ---- Abas lista/resumo ----

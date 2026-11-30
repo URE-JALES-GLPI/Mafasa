@@ -1,0 +1,180 @@
+<?php
+/** Planilha de inventário (modelo SEDUC) de uma entidade. */
+
+include('../../../inc/includes.php');
+require_once __DIR__ . '/../src/compat.php';
+require_once __DIR__ . '/../src/InventorySheet.php';
+
+use GlpiPlugin\Mafasa\EntitiesReport;
+use GlpiPlugin\Mafasa\InventorySheet;
+use GlpiPlugin\Mafasa\Report;
+use GlpiPlugin\Mafasa\TrallaReport;
+
+Session::checkLoginUser();
+
+if (!EntitiesReport::canView()) {
+    mafasa_display_right_error(__('Você não tem permissão para acessar os relatórios.', 'mafasa'));
+    return;
+}
+
+function mf_pl_esc($value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+}
+
+function mf_pl_post(string $key, string $default = ''): string
+{
+    $value = $_POST[$key] ?? $default;
+    return is_scalar($value) ? trim((string) $value) : $default;
+}
+
+$entities = [];
+$error = null;
+try {
+    foreach (EntitiesReport::getRows() as $entity) {
+        $entities[(int) $entity['id']] = $entity;
+    }
+} catch (Throwable $e) {
+    $error = __('Não foi possível consultar as entidades do GLPI.', 'mafasa');
+}
+
+$entityId = isset($_POST['entity']) && is_scalar($_POST['entity']) ? (int) $_POST['entity'] : -1;
+$visitStatuses = ['Concluída', 'Pendente', 'Cancelada'];
+
+if (isset($_POST['gerar']) && $error === null) {
+    mafasa_check_csrf($_POST);
+    try {
+        // Só entidades visíveis para o usuário entram em $entities.
+        if (!isset($entities[$entityId])) {
+            throw new RuntimeException('Selecione a entidade.');
+        }
+        $cie = mf_pl_post('cie');
+        if ($cie !== '' && !preg_match('/^\d{1,10}$/', $cie)) {
+            throw new RuntimeException('O CIE deve ter somente números.');
+        }
+        $technicians = array_values(array_filter(array_map('trim', preg_split('/[\s,;]+/', mf_pl_post('tecnicos')) ?: [])));
+        foreach ($technicians as $email) {
+            if (!preg_match('/^[^@\s]+@(apoiofde|educacao)\.sp\.gov\.br$/i', $email)) {
+                throw new RuntimeException('O modelo só aceita e-mails @apoiofde.sp.gov.br ou @educacao.sp.gov.br: ' . $email);
+            }
+        }
+        $ticket = mf_pl_post('chamado');
+        if (mb_strlen($ticket) > 30) {
+            throw new RuntimeException('O número do chamado deve ter no máximo 30 caracteres.');
+        }
+        $visitStatus = mf_pl_post('status_visita');
+        $common = [
+            'cie'           => $cie,
+            'ure'           => mb_strtoupper(mf_pl_post('ure', 'JALES')),
+            'abertura'      => InventorySheet::excelDate(mf_pl_post('abertura')),
+            'chamado'       => $ticket,
+            'visita'        => InventorySheet::excelDate(mf_pl_post('visita')),
+            'status_visita' => in_array($visitStatus, $visitStatuses, true) ? $visitStatus : '',
+        ];
+        $sheets = InventorySheet::collect($entityId);
+        if (array_sum(array_map('count', $sheets)) === 0) {
+            throw new RuntimeException('Nenhum equipamento encontrado nesta entidade (ou seu perfil não pode vê-los).');
+        }
+        $file = InventorySheet::build($sheets, $common, $technicians);
+        $name = InventorySheet::fileName($cie, (string) $entities[$entityId]['name']);
+        $ascii = trim((string) preg_replace('/[^A-Za-z0-9 ._-]+/', '', (string) @iconv('UTF-8', 'ASCII//TRANSLIT', $name)));
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment; filename="' . $ascii . '"; filename*=UTF-8\'\'' . rawurlencode($name));
+        header('Content-Length: ' . filesize($file));
+        header('Cache-Control: private, no-store');
+        readfile($file);
+        unlink($file);
+        exit;
+    } catch (RuntimeException $e) {
+        $error = $e->getMessage();
+    } catch (Throwable $e) {
+        error_log('[Mafasa] planilha: ' . $e->getMessage() . ' em ' . $e->getFile() . ':' . $e->getLine());
+        $error = __('Não foi possível gerar a planilha.', 'mafasa');
+    }
+}
+
+Html::header(__('Relatórios', 'mafasa'), $_SERVER['PHP_SELF'], 'tools', Report::class);
+
+$webdir = mafasa_web_dir('mafasa');
+echo "<link rel='stylesheet' href='" . mf_pl_esc($webdir . '/public/css/mafasa.css?v=' . PLUGIN_MAFASA_VERSION) . "'>";
+echo "<div class='mf-page'>";
+echo "<div class='mf-page-header'><h2>" . mf_pl_esc(__('Planilha de Inventário', 'mafasa')) . "</h2></div>";
+
+echo "<div class='mf-actions mf-nav'>";
+if (Report::canView()) {
+    echo "<a class='mf-btn' href='" . mf_pl_esc($webdir . '/front/report.php') . "'>" . mf_pl_esc(__('Ativos', 'mafasa')) . "</a>";
+}
+if (class_exists('Ticket') && Ticket::canView()) {
+    echo "<a class='mf-btn' href='" . mf_pl_esc($webdir . '/front/tickets.php') . "'>" . mf_pl_esc(__('Chamados', 'mafasa')) . "</a>";
+}
+if (TrallaReport::isReady()) {
+    echo "<a class='mf-btn' href='" . mf_pl_esc($webdir . '/front/boards.php') . "'>" . mf_pl_esc(__('Tralla', 'mafasa')) . "</a>";
+}
+echo "<a class='mf-btn' href='" . mf_pl_esc($webdir . '/front/diversos.php') . "'>" . mf_pl_esc(__('Diversos', 'mafasa')) . "</a>";
+echo "<a class='mf-btn mf-btn-primary' href='" . mf_pl_esc($webdir . '/front/planilha.php') . "'>" . mf_pl_esc(__('Planilha', 'mafasa')) . "</a>";
+echo "</div>";
+
+if ($error !== null) {
+    echo "<div class='mf-warning' role='alert'>" . mf_pl_esc($error) . "</div>";
+}
+
+$choices = [];
+$cies = [];
+foreach ($entities as $id => $entity) {
+    $choices[$id] = $entity['name'];
+    $cies[$id] = InventorySheet::cieFor((string) $entity['name']);
+}
+
+echo "<form method='post' action='planilha.php' id='mf-planilha'>";
+echo "<fieldset class='mf-filter-group'><legend>" . mf_pl_esc(__('Entidade', 'mafasa')) . "</legend><div class='mf-grid'>";
+echo "<div class='mf-field mf-field-wide'><label>" . mf_pl_esc(__('Entidade do GLPI', 'mafasa')) . "</label>";
+Dropdown::showFromArray('entity', [-1 => '-----'] + $choices, ['value' => isset($entities[$entityId]) ? $entityId : -1, 'width' => '100%']);
+echo "</div>";
+$input = static function (string $name, string $label, string $type, string $value, string $extra = ''): void {
+    echo "<div class='mf-field'><label for='mf-pl-" . $name . "'>" . mf_pl_esc($label) . "</label>"
+        . "<input id='mf-pl-" . $name . "' name='" . $name . "' type='" . $type . "' value='" . mf_pl_esc($value) . "' " . $extra . "></div>";
+};
+$input('cie', __('CIE', 'mafasa'), 'text', mf_pl_post('cie'), "inputmode='numeric' maxlength='10'");
+$input('ure', __('URE / Diretoria', 'mafasa'), 'text', mf_pl_post('ure', 'JALES'), "maxlength='60'");
+echo "</div></fieldset>";
+
+echo "<fieldset class='mf-filter-group'><legend>" . mf_pl_esc(__('Dados da visita (vão em todas as linhas)', 'mafasa')) . "</legend><div class='mf-grid'>";
+$input('abertura', __('Data de abertura do chamado', 'mafasa'), 'date', mf_pl_post('abertura'));
+$input('chamado', __('Número do chamado', 'mafasa'), 'text', mf_pl_post('chamado'), "maxlength='30'");
+$input('visita', __('Data da visita', 'mafasa'), 'date', mf_pl_post('visita'));
+echo "<div class='mf-field'><label for='mf-pl-status'>" . mf_pl_esc(__('Status da visita', 'mafasa')) . "</label><select id='mf-pl-status' name='status_visita'>";
+foreach (array_merge($visitStatuses, ['']) as $option) {
+    echo "<option value='" . mf_pl_esc($option) . "'" . (mf_pl_post('status_visita', 'Concluída') === $option ? ' selected' : '') . ">"
+        . mf_pl_esc($option !== '' ? $option : __('Em branco', 'mafasa')) . "</option>";
+}
+echo "</select></div>";
+echo "<div class='mf-field mf-field-wide'><label for='mf-pl-tecnicos'>"
+    . mf_pl_esc(__('Técnicos responsáveis (e-mails separados por vírgula; com mais de um, são alternados linha a linha)', 'mafasa')) . "</label>"
+    . "<input id='mf-pl-tecnicos' name='tecnicos' type='text' value='" . mf_pl_esc(mf_pl_post('tecnicos')) . "'></div>";
+echo "</div></fieldset>";
+
+echo "<div class='mf-actions'><button type='submit' name='gerar' value='1' class='mf-btn mf-btn-primary'>"
+    . mf_pl_esc(__('Baixar planilha', 'mafasa')) . "</button></div>";
+echo "<p class='mf-page-info'>" . mf_pl_esc(__('Abas: Equipamentos de Hardware, TVs e Educatrons, Equipamentos de Rede e Plataforma de Recarga. Só entram os equipamentos da própria entidade.', 'mafasa')) . "</p>";
+Html::closeForm();
+
+echo "<script>(function () {
+    var cies = " . json_encode((object) $cies, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ";
+    var form = document.getElementById('mf-planilha');
+    var cie = document.getElementById('mf-pl-cie');
+    var tech = document.getElementById('mf-pl-tecnicos');
+    var select = form.querySelector('[name=entity]');
+    function fill() { cie.value = cies[select.value] || ''; }
+    if (window.jQuery) { window.jQuery(select).on('change', fill); } else { select.addEventListener('change', fill); }
+    if (!cie.value) { fill(); }
+    // Os técnicos ficam lembrados só neste navegador.
+    try { if (!tech.value) { tech.value = localStorage.getItem('mafasa_planilha_tecnicos') || ''; } } catch (e) {}
+    form.addEventListener('submit', function () {
+        try { localStorage.setItem('mafasa_planilha_tecnicos', tech.value); } catch (e) {}
+    });
+})();</script>";
+echo "</div>";
+Html::footer();

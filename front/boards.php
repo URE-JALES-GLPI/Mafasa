@@ -142,6 +142,8 @@ if (TrallaReport::isReady()) {
 }
 echo "<a class='mf-btn' href='" . mf_brd_esc($webdir . '/front/diversos.php') . "'>"
     . mf_brd_esc(__('Diversos', 'mafasa')) . "</a>";
+echo "<a class='mf-btn' href='" . mf_brd_esc($webdir . '/front/planilha.php') . "'>"
+    . mf_brd_esc(__('Planilha', 'mafasa')) . "</a>";
 echo "</div>";
 
 if (!$available) {

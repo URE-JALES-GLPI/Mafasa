@@ -248,6 +248,11 @@ class Report extends \CommonGLPI
             'page'  => $base . '/front/diversos.php',
             'icon'  => 'ti ti-list-details',
         ];
+        $menu['options']['planilha'] = [
+            'title' => 'Planilha',
+            'page'  => $base . '/front/planilha.php',
+            'icon'  => 'ti ti-table-export',
+        ];
         return $menu;
     }
 

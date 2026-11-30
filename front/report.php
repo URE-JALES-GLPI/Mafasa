@@ -133,6 +133,8 @@ if (\GlpiPlugin\Mafasa\TrallaReport::isReady()) {
 }
 echo "<a class='mf-btn' href='" . mf_report_esc($webdir . '/front/diversos.php') . "'>"
     . mf_report_esc(__('Diversos', 'mafasa')) . "</a>";
+echo "<a class='mf-btn' href='" . mf_report_esc($webdir . '/front/planilha.php') . "'>"
+    . mf_report_esc(__('Planilha', 'mafasa')) . "</a>";
 echo "</div>";
 
 echo "<form id='mf-form' method='get'>";
