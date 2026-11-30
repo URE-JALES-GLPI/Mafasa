@@ -162,7 +162,7 @@ echo "<style>
 </style>";
 $input = static function (string $name, string $label, string $type, string $value, string $extra = ''): void {
     echo "<div class='mf-field'><label" . (str_contains($extra, 'required') ? " class='mf-required'" : '') . " for='mf-pl-" . $name . "'>" . mf_pl_esc($label) . "</label>"
-        . "<input id='mf-pl-" . $name . "' name='" . $name . "' type='" . $type . "' value='" . mf_pl_esc($value) . "' " . $extra . "></div>";
+        . "<input class='form-control' id='mf-pl-" . $name . "' name='" . $name . "' type='" . $type . "' value='" . mf_pl_esc($value) . "' " . $extra . "></div>";
 };
 $title = static function (string $icon, string $heading, string $text): void {
     echo "<div class='mf-sheet-title'><i class='ti " . $icon . "' aria-hidden='true'></i><div><h3>" . mf_pl_esc($heading)
