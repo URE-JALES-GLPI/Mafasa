@@ -125,6 +125,15 @@ foreach ($entities as $id => $entity) {
     $cies[$id] = InventorySheet::cieFor((string) $entity['name']);
 }
 
+echo "<style>
+.mf-tags { align-items: center; background: var(--tblr-bg-forms, #fff); border: 1px solid #d9e1ec; border-radius: 6px; cursor: text; display: flex; flex-wrap: wrap; gap: 6px; min-height: 38px; padding: 5px 8px; }
+.mf-tags:focus-within { border-color: #0079bf; box-shadow: 0 0 0 2px rgba(0, 121, 191, .15); }
+.mf-tags .mf-tag { align-items: center; background: #e4f0f6; border-radius: 6px; color: #0c4a6e; display: inline-flex; font-size: 13px; gap: 4px; line-height: 1.4; padding: 2px 4px 2px 9px; }
+.mf-tags .mf-tag button { background: none; border: 0; border-radius: 4px; color: inherit; cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 5px; }
+.mf-tags .mf-tag button:hover { background: rgba(0, 0, 0, .1); }
+.mf-field .mf-tags input#mf-pl-entry { background: transparent; border: 0; box-shadow: none; flex: 1 1 220px; height: 26px; min-height: 0; min-width: 0; outline: 0; padding: 0 4px; width: auto; }
+.mf-tags-error { color: #c0392b; }
+</style>";
 echo "<form method='post' action='planilha.php' id='mf-planilha'>";
 echo "<fieldset class='mf-filter-group'><legend>" . mf_pl_esc(__('Entidade', 'mafasa')) . "</legend><div class='mf-grid'>";
 echo "<div class='mf-field mf-field-wide'><label>" . mf_pl_esc(__('Entidade do GLPI', 'mafasa')) . "</label>";
@@ -147,9 +156,11 @@ foreach (array_merge($visitStatuses, ['']) as $option) {
         . mf_pl_esc($option !== '' ? $option : __('Em branco', 'mafasa')) . "</option>";
 }
 echo "</select></div>";
-echo "<div class='mf-field mf-field-wide'><label for='mf-pl-tecnicos'>"
-    . mf_pl_esc(__('Técnicos responsáveis (e-mails separados por vírgula; com mais de um, são alternados linha a linha)', 'mafasa')) . "</label>"
-    . "<input id='mf-pl-tecnicos' name='tecnicos' type='text' value='" . mf_pl_esc(mf_pl_post('tecnicos')) . "'></div>";
+echo "<div class='mf-field mf-field-wide'><label for='mf-pl-entry'>"
+    . mf_pl_esc(__('Técnicos responsáveis (digite o e-mail e dê Enter; com mais de um, são alternados linha a linha)', 'mafasa')) . "</label>"
+    . "<input id='mf-pl-tecnicos' name='tecnicos' type='hidden' value='" . mf_pl_esc(mf_pl_post('tecnicos')) . "'>"
+    . "<div class='mf-tags' id='mf-pl-tags'><input id='mf-pl-entry' type='text' inputmode='email' autocomplete='off' spellcheck='false' placeholder='nome@apoiofde.sp.gov.br'></div>"
+    . "<small id='mf-pl-tags-error' class='mf-tags-error' role='alert'></small></div>";
 echo "</div></fieldset>";
 
 echo "<div class='mf-actions'><button type='submit' name='gerar' value='1' class='mf-btn mf-btn-primary'>"
@@ -170,11 +181,65 @@ echo "<script>(function () {
     }
     if (window.jQuery) { window.jQuery(select).on('change', fill); } else { select.addEventListener('change', fill); }
     fill();
-    // Os técnicos ficam lembrados só neste navegador.
-    try { if (!tech.value) { tech.value = localStorage.getItem('mafasa_planilha_tecnicos') || ''; } } catch (e) {}
-    form.addEventListener('submit', function () {
+    // Técnicos: Enter, vírgula, ponto e vírgula, espaço ou Tab viram uma etiqueta; o campo oculto vai no envio.
+    var box = document.getElementById('mf-pl-tags');
+    var entry = document.getElementById('mf-pl-entry');
+    var warn = document.getElementById('mf-pl-tags-error');
+    var list = [];
+    function draw() {
+        box.querySelectorAll('.mf-tag').forEach(function (tag) { tag.remove(); });
+        list.forEach(function (email, index) {
+            var tag = document.createElement('span');
+            tag.className = 'mf-tag';
+            tag.textContent = email;
+            var remove = document.createElement('button');
+            remove.type = 'button';
+            remove.textContent = '×';
+            remove.setAttribute('aria-label', 'Remover ' + email);
+            remove.addEventListener('click', function () { list.splice(index, 1); draw(); entry.focus(); });
+            tag.appendChild(remove);
+            box.insertBefore(tag, entry);
+        });
+        entry.placeholder = list.length ? '' : 'nome@apoiofde.sp.gov.br';
+        tech.value = list.join(',');
         try { localStorage.setItem('mafasa_planilha_tecnicos', tech.value); } catch (e) {}
+    }
+    // Devolve true se tudo o que foi digitado virou etiqueta; o que for inválido continua no campo.
+    function commit() {
+        var bad = [];
+        entry.value.split(/[\\s,;]+/).forEach(function (email) {
+            email = email.toLowerCase();
+            if (!email) { return; }
+            if (!/^[^@\\s]+@(apoiofde|educacao)\\.sp\\.gov\\.br$/.test(email)) { bad.push(email); return; }
+            if (list.indexOf(email) === -1) { list.push(email); }
+        });
+        entry.value = bad.join(' ');
+        warn.textContent = bad.length ? 'Use um e-mail @apoiofde.sp.gov.br ou @educacao.sp.gov.br.' : '';
+        draw();
+        return bad.length === 0;
+    }
+    entry.addEventListener('keydown', function (event) {
+        if (event.isComposing) { return; }
+        if (event.key === 'Enter' || event.key === ',' || event.key === ';' || event.key === ' ') {
+            event.preventDefault();
+            commit();
+        } else if (event.key === 'Backspace' && entry.value === '' && list.length) {
+            list.pop();
+            draw();
+        }
     });
+    entry.addEventListener('input', function () { warn.textContent = ''; });
+    entry.addEventListener('paste', function () { setTimeout(function () { if (/[\\s,;]/.test(entry.value.trim())) { commit(); } }, 0); });
+    entry.addEventListener('blur', commit);
+    box.addEventListener('click', function (event) { if (event.target === box) { entry.focus(); } });
+    form.addEventListener('submit', function (event) {
+        if (!commit()) { event.preventDefault(); entry.focus(); }
+    });
+    // Os técnicos ficam lembrados só neste navegador.
+    var saved = tech.value;
+    try { saved = saved || localStorage.getItem('mafasa_planilha_tecnicos') || ''; } catch (e) {}
+    entry.value = saved;
+    commit();
 })();</script>";
 echo "</div>";
 Html::footer();
