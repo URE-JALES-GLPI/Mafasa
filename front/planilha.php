@@ -136,6 +136,8 @@ echo "<style>
 .mf-sheet-title > .ti { align-items: center; background: var(--mf-blue-soft); border-radius: 10px; color: var(--mf-blue); display: flex; flex: none; font-size: 20px; height: 40px; justify-content: center; width: 40px; }
 .mf-sheet-title h3 { color: #17253b; font-size: 1rem; font-weight: 700; margin: 0; }
 .mf-sheet-title p { color: var(--mf-gray); font-size: .82rem; margin: 2px 0 0; }
+.mf-sheet-title .mf-sheet-import { align-items: center; display: inline-flex; font-weight: 600; gap: 8px; margin-left: auto; min-height: 40px; padding: 0 18px; text-decoration: none; }
+.mf-sheet-title .mf-sheet-import .ti { font-size: 18px; }
 .mf-sheet-grid { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .mf-sheet-grid .is-wide { grid-column: 1 / -1; }
 .mf-sheet .mf-field { gap: 6px; min-width: 0; }
@@ -164,14 +166,18 @@ $input = static function (string $name, string $label, string $type, string $val
     echo "<div class='mf-field'><label" . (str_contains($extra, 'required') ? " class='mf-required'" : '') . " for='mf-pl-" . $name . "'>" . mf_pl_esc($label) . "</label>"
         . "<input class='form-control' id='mf-pl-" . $name . "' name='" . $name . "' type='" . $type . "' value='" . mf_pl_esc($value) . "' " . $extra . "></div>";
 };
-$title = static function (string $icon, string $heading, string $text): void {
+$title = static function (string $icon, string $heading, string $text, string $extra = ''): void {
     echo "<div class='mf-sheet-title'><i class='ti " . $icon . "' aria-hidden='true'></i><div><h3>" . mf_pl_esc($heading)
-        . "</h3><p>" . mf_pl_esc($text) . "</p></div></div>";
+        . "</h3><p>" . mf_pl_esc($text) . "</p></div>" . $extra . "</div>";
 };
 
 echo "<form method='post' action='planilha.php' id='mf-planilha' class='mf-sheet'>";
 echo "<div class='mf-sheet-section'>";
-$title('ti-school', __('Escola', 'mafasa'), __('Só entram os equipamentos da própria entidade.', 'mafasa'));
+global $CFG_GLPI;
+// Importar: leva ao Cadastro de Inventario, que recebe a planilha preenchida.
+$title('ti-school', __('Escola', 'mafasa'), __('Só entram os equipamentos da própria entidade.', 'mafasa'),
+    "<a class='mf-btn mf-sheet-import' href='" . mf_pl_esc(($CFG_GLPI['root_doc'] ?? '') . '/plugins/cadastroativos/Cadastro') . "'>"
+    . "<i class='ti ti-upload' aria-hidden='true'></i> " . mf_pl_esc(__('Importar', 'mafasa')) . "</a>");
 echo "<div class='mf-sheet-grid'>";
 echo "<div class='mf-field is-wide'><label class='mf-required'>" . mf_pl_esc(__('Entidade do GLPI', 'mafasa')) . "</label>";
 Dropdown::showFromArray('entity', [-1 => '-----'] + $choices, ['value' => isset($entities[$entityId]) ? $entityId : -1, 'width' => '100%']);
