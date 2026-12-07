@@ -245,9 +245,9 @@ class InventorySheet
                 return [2, $row];
 
             case 'accesspoint':
-                // A lista do modelo não tem Access Point: tipo e técnico saem em branco.
+                // A lista do modelo não tem Access Point: tipo e técnico em branco, identificado na descrição.
                 $row['categoria'] = '';
-                $row['ambiente'] = $row['ambiente'] ?: 'Pedagógico';
+                $row['descricao'] = mb_substr(implode(' - ', array_filter(['Access Point', $row['descricao']], 'strlen')), 0, 500);
                 $row['sem_tecnico'] = true;
                 return [3, $row];
 
