@@ -246,8 +246,10 @@ class InventorySheet
 
             case 'accesspoint':
                 // A lista do modelo não tem Access Point: tipo e técnico em branco, identificado na descrição.
+                // O campo Observação do ativo (locais do AP) vai para a coluna Observações.
                 $row['categoria'] = '';
-                $row['descricao'] = mb_substr(implode(' - ', array_filter(['Access Point', $row['descricao']], 'strlen')), 0, 500);
+                $row['observacoes'] = mb_substr(implode(' - ', array_filter([$row['descricao'], $row['observacoes']], 'strlen')), 0, 500);
+                $row['descricao'] = 'Access Point';
                 $row['sem_tecnico'] = true;
                 return [3, $row];
 
