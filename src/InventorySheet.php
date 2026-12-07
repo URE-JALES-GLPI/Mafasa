@@ -244,17 +244,19 @@ class InventorySheet
                 }
                 return [2, $row];
 
-            case 'switch':
             case 'accesspoint':
+                // A lista do modelo não tem Access Point: tipo e técnico saem em branco.
+                $row['categoria'] = '';
+                $row['ambiente'] = $row['ambiente'] ?: 'Pedagógico';
+                $row['sem_tecnico'] = true;
+                return [3, $row];
+
+            case 'switch':
             case 'firewall':
             case 'rackderede':
             case 'nobreak':
-                $row['categoria'] = ['switch' => 'Switch', 'accesspoint' => 'Switch', 'firewall' => 'Firewall',
+                $row['categoria'] = ['switch' => 'Switch', 'firewall' => 'Firewall',
                     'rackderede' => 'Rack de Rede', 'nobreak' => 'Nobreak'][$kind];
-                if ($kind === 'accesspoint') {
-                    // O modelo não tem Access Point: entra como Switch, identificado na descrição.
-                    $row['descricao'] = mb_substr(implode(' - ', array_filter(['Access Point', $row['descricao']], 'strlen')), 0, 500);
-                }
                 return [3, $row];
 
             case 'plataformaderecarga':
@@ -447,7 +449,8 @@ class InventorySheet
                 $data = $rows[$line - 2] ?? null;
                 if ($data !== null) {
                     $data = $common + $data;
-                    $data['tecnico'] = $technicians === [] ? '' : $technicians[($line - 2) % count($technicians)];
+                    $data['tecnico'] = $technicians === [] || !empty($data['sem_tecnico'])
+                        ? '' : $technicians[($line - 2) % count($technicians)];
                 }
                 $xml .= '<row r="' . $line . '"' . ($number === 1 ? ' ht="18" customHeight="1"' : '') . '>';
                 foreach ($columns as $index => $key) {
