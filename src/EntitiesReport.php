@@ -11,6 +11,23 @@ class EntitiesReport
     }
 
     /**
+     * Na entidade mãe (0), quem tem acesso a toda a árvore vê todas na lista,
+     * mesmo com a árvore fechada no seletor de entidades.
+     */
+    private static function atRootOfWholeTree(): bool
+    {
+        if ((int) ($_SESSION['glpiactive_entity'] ?? -1) !== 0) {
+            return false;
+        }
+        foreach ((array) ($_SESSION['glpiactiveprofile']['entities'] ?? []) as $granted) {
+            if ((int) ($granted['id'] ?? -1) === 0 && !empty($granted['is_recursive'])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Retorna todas as entidades permitidas pelo contexto ativo do GLPI.
      *
      * @return array<int,array{id:int,name:string,completename:string}>
@@ -24,7 +41,7 @@ class EntitiesReport
         }
 
         $where = [];
-        if (!\mafasa_can_view_all_entities()) {
+        if (!\mafasa_can_view_all_entities() && !self::atRootOfWholeTree()) {
             $ids = \mafasa_visible_entities();
             if ($ids === []) {
                 return [];
