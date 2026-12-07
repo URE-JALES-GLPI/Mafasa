@@ -32,6 +32,10 @@ $entities = [];
 $error = null;
 try {
     foreach (EntitiesReport::getRows() as $entity) {
+        // CEL (Centro de Estudos de Línguas) não tem planilha de inventário própria.
+        if (preg_match('/^CEL\b/iu', trim((string) $entity['name']))) {
+            continue;
+        }
         $entities[(int) $entity['id']] = $entity;
     }
 } catch (Throwable $e) {
