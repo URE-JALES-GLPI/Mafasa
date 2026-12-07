@@ -65,7 +65,7 @@ if (isset($_POST['gerar']) && $error === null) {
         }
         $common = [
             'cie'           => $cie,
-            'ure'           => mb_strtoupper(mf_pl_post('ure', 'JALES')),
+            'ure'           => 'JALES', // URE fixa
             'abertura'      => InventorySheet::excelDate(mf_pl_post('abertura')),
             'chamado'       => $ticket,
             'visita'        => InventorySheet::excelDate(mf_pl_post('visita')),
@@ -137,7 +137,7 @@ echo "<style>
 .mf-sheet-title h3 { color: #17253b; font-size: 1rem; font-weight: 700; margin: 0; }
 .mf-sheet-title p { color: var(--mf-gray); font-size: .82rem; margin: 2px 0 0; }
 .mf-sheet-grid { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.mf-sheet-grid .is-wide { grid-column: span 3; }
+.mf-sheet-grid .is-wide { grid-column: 1 / -1; }
 .mf-sheet .mf-field { gap: 6px; min-width: 0; }
 .mf-sheet .mf-field > label { font-weight: 600; margin: 0; }
 .mf-sheet .mf-field > label.mf-required::after { color: #c0392b; content: ' *'; }
@@ -176,7 +176,6 @@ echo "<div class='mf-sheet-grid'>";
 echo "<div class='mf-field is-wide'><label class='mf-required'>" . mf_pl_esc(__('Entidade do GLPI', 'mafasa')) . "</label>";
 Dropdown::showFromArray('entity', [-1 => '-----'] + $choices, ['value' => isset($entities[$entityId]) ? $entityId : -1, 'width' => '100%']);
 echo "<span id='mf-pl-cie' class='mf-sheet-cie' aria-live='polite'></span></div>";
-$input('ure', __('URE / Diretoria', 'mafasa'), 'text', mf_pl_post('ure', 'JALES'), "maxlength='60'");
 echo "</div></div>";
 
 echo "<div class='mf-sheet-section'>";
