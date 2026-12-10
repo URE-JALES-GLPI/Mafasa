@@ -245,11 +245,30 @@ class InventorySheet
                 return [2, $row];
 
             case 'accesspoint':
-                // A lista do modelo não tem Access Point: tipo e técnico em branco, identificado na descrição.
-                // O campo Observação do ativo (locais do AP) vai para a coluna Observações.
+                // A lista do modelo não tem Access Point: tipo e técnico em branco.
+                // O campo Observação do ativo traz "Local Físico | Local SED | Switch | Porta" (página dos técnicos);
+                // a descrição sai "SWH03-ANDAR - PT 16 - Local Físico - Local SED" e o resto vai para Observações.
                 $row['categoria'] = '';
-                $row['observacoes'] = mb_substr(implode(' - ', array_filter([$row['descricao'], $row['observacoes']], 'strlen')), 0, 500);
-                $row['descricao'] = 'Access Point';
+                $labels = ['Switch: ' => '', 'Porta: ' => '', 'Local Físico: ' => '', 'Local SED: ' => ''];
+                $other  = [];
+                foreach (explode('|', (string) ($asset['note'] ?? '')) as $part) {
+                    $part = trim($part);
+                    foreach ($labels as $label => $found) {
+                        if (str_starts_with($part, $label)) {
+                            $labels[$label] = trim(substr($part, strlen($label)));
+                            continue 2;
+                        }
+                    }
+                    if ($part !== '') {
+                        $other[] = $part;
+                    }
+                }
+                $description = implode(' - ', array_filter([
+                    $labels['Switch: '], $labels['Porta: '] !== '' ? 'PT ' . $labels['Porta: '] : '',
+                    $labels['Local Físico: '], $labels['Local SED: '],
+                ], 'strlen'));
+                $row['descricao'] = mb_substr($description !== '' ? $description : 'Access Point', 0, 500);
+                $row['observacoes'] = mb_substr(implode(' - ', array_filter([implode(' | ', $other), trim((string) ($asset['comment'] ?? ''))], 'strlen')), 0, 500);
                 $row['sem_tecnico'] = true;
                 return [3, $row];
 
