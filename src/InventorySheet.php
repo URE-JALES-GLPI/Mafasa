@@ -245,10 +245,10 @@ class InventorySheet
                 return [2, $row];
 
             case 'accesspoint':
-                // A lista do modelo não tem Access Point: tipo e técnico em branco.
+                // O tipo "Access Point" já está na lista do modelo; técnico em branco.
                 // O campo Observação do ativo traz "Local Físico | Local SED | Switch | Porta" (página dos técnicos);
                 // a descrição sai "SWH03-ANDAR - PT 16 - Local Físico - Local SED" e o resto vai para Observações.
-                $row['categoria'] = '';
+                $row['categoria'] = 'Access Point';
                 $labels = ['Switch: ' => '', 'Porta: ' => '', 'Local Físico: ' => '', 'Local SED: ' => ''];
                 $other  = [];
                 foreach (explode('|', (string) ($asset['note'] ?? '')) as $part) {
