@@ -79,7 +79,12 @@ if (isset($_POST['gerar']) && $error === null) {
         if (array_sum(array_map('count', $sheets)) === 0) {
             throw new RuntimeException('Nenhum equipamento encontrado nesta entidade (ou seu perfil não pode vê-los).');
         }
-        $file = InventorySheet::build($sheets, $common, InventorySheet::TECHNICIANS);
+        // Técnico: vazio intercala os três linha a linha; um e-mail põe só ele em todas as linhas.
+        $technician = mf_pl_post('tecnico');
+        if ($technician !== '' && !in_array($technician, InventorySheet::TECHNICIANS, true)) {
+            throw new RuntimeException('Técnico inválido.');
+        }
+        $file = InventorySheet::build($sheets, $common, $technician !== '' ? [$technician] : InventorySheet::TECHNICIANS);
         $name = InventorySheet::fileName($cie, (string) $entities[$entityId]['name']);
         $ascii = trim((string) preg_replace('/[^A-Za-z0-9 ._-]+/', '', (string) @iconv('UTF-8', 'ASCII//TRANSLIT', $name)));
         while (ob_get_level() > 0) {
@@ -198,6 +203,14 @@ echo "<div class='mf-field'><label class='mf-required' for='mf-pl-status'>" . mf
 foreach ($visitStatuses as $option) {
     echo "<option value='" . mf_pl_esc($option) . "'" . (mf_pl_post('status_visita', 'Concluída') === $option ? ' selected' : '') . ">"
         . mf_pl_esc($option) . "</option>";
+}
+echo "</select></div>";
+echo "<div class='mf-field is-wide'><label for='mf-pl-tecnico'>" . mf_pl_esc(__('Técnico', 'mafasa')) . "</label><select id='mf-pl-tecnico' class='form-select' name='tecnico'>";
+echo "<option value=''>" . mf_pl_esc(__('Intercalar os técnicos (um por linha)', 'mafasa')) . "</option>";
+foreach (InventorySheet::TECHNICIANS as $email) {
+    $label = InventorySheet::TECHNICIAN_NAMES[$email] ?? $email;
+    echo "<option value='" . mf_pl_esc($email) . "'" . (mf_pl_post('tecnico') === $email ? ' selected' : '') . ">"
+        . mf_pl_esc(sprintf(__('Só %s', 'mafasa'), $label)) . "</option>";
 }
 echo "</select></div>";
 echo "</div></div>";

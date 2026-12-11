@@ -75,6 +75,13 @@ class InventorySheet
         'gabriel.nsiqueira@apoiofde.sp.gov.br',
     ];
 
+    /** Nome curto de cada técnico, para a escolha na tela. */
+    public const TECHNICIAN_NAMES = [
+        'aryan.ferrari@apoiofde.sp.gov.br'     => 'Aryan Ferrari',
+        'marco.masson@apoiofde.sp.gov.br'      => 'Marco Masson',
+        'gabriel.nsiqueira@apoiofde.sp.gov.br' => 'Gabriel Siqueira',
+    ];
+
     /** Código CIE => escola. */
     private const CIES = [
         '28435' => 'Coripheu de Azevedo Marques',
